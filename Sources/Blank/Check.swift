@@ -150,9 +150,21 @@ import WebKit
             say("Enter shortly after typing", browser.page?.ms != nil, "seen after \(browser.page?.wait ?? -1) ms")
             for tab in browser.tabs { browser.close(tab) }
 
+            // Links from other apps.
+            let place = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("links.txt")
+            try? FileManager.default.removeItem(at: place)
+            let how = NSWorkspace.OpenConfiguration()
+            how.createsNewApplicationInstance = true; how.arguments = ["--links", place.path]; how.addsToRecentItems = false
+            print("CHECK info: links go to \(NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com/")!)?.path ?? "nothing"), known copies \(NSWorkspace.shared.urlsForApplications(withBundleIdentifier: "sg.ricky.blank3").map(\.path))")
+            do { _ = try await NSWorkspace.shared.open([URL(string: "https://example.com/?cold")!], withApplicationAt: Bundle.main.bundleURL, configuration: how) } catch { print("CHECK info: \(error)") }
+            for _ in 0..<50 { if FileManager.default.fileExists(atPath: place.path) { break }; try? await Task.sleep(for: .milliseconds(500)) }
+            let told = (try? String(contentsOf: place, encoding: .utf8)) ?? "BAD nothing came back"
+            for line in told.split(separator: "\n") { say("link from another app", !line.hasPrefix("BAD") && !line.contains("not sent"), String(line)) }
+
             // Passwords, with a key that is thrown away and nothing written to the disk.
             let vault = Vault.shared
-            say("a key that wants Touch ID can be made", (try? Lock.make(asks: true)) != nil)
+            let locked = (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true
+            do { _ = try Lock.make(asks: true); say("a key that wants Touch ID can be made", true) } catch { say("a key that wants Touch ID can be made", locked, locked ? "not tried, because this Mac is locked" : "\(error)") }
             vault.asks = false; vault.load()
             browser.openTab("https://example.com/"); try? await Task.sleep(for: .seconds(3))
             let form = "document.body.innerHTML = '<form onsubmit=\"return false\"><input name=email type=email><input id=p type=password><button>Go</button></form>'; 1"
@@ -194,6 +206,57 @@ import WebKit
             say("importing", read.count == 2 && read[0].site == "a.com" && read[0].pass == "p\"w,1" && read[1].site == "b.org", "\(read.count) of 2")
             for tab in browser.tabs { browser.close(tab) }
 
+            // Passkeys. The page plays the site: it makes one, signs in with it, and checks the signature itself.
+            let may = [("example.com", "example.com"), ("example.com", "login.example.com")]
+            let mayNot = [("com", "example.com"), ("com.sg", "a.com.sg"), ("github.io", "me.github.io"), ("ample.com", "example.com"), ("login.example.com", "example.com"), ("0.1", "10.0.0.1")]
+            let wrong = may.filter { !Passkeys.fits($0.0, $0.1) } + mayNot.filter { Passkeys.fits($0.0, $0.1) }
+            say("which sites may share passkeys", wrong.isEmpty, wrong.isEmpty ? "" : "\(wrong)")
+            browser.openTab("https://example.com/"); try? await Task.sleep(for: .seconds(3))
+            let site = """
+            const own = window.navigator.credentials, same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]), raw = x => new Uint8Array(x), out = {};
+            const hash = async x => raw(await crypto.subtle.digest('SHA-256', x)), told = x => JSON.parse(new TextDecoder().decode(x));
+            const asked = crypto.getRandomValues(new Uint8Array(32)), user = crypto.getRandomValues(new Uint8Array(16));
+            const options = (more = {}) => ({ publicKey: { challenge: asked, rp: { id: 'example.com', name: 'Example' }, user: { id: user, name: 'me@example.com', displayName: 'Me' }, pubKeyCredParams: [{ type: 'public-key', alg: -8 }, { type: 'public-key', alg: -7 }], ...more } });
+            const fails = async (run, name) => { try { await run(); return 'went through' } catch (e) { return e.name === name ? true : String(e) } };
+            out.able = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+            const made = await own.create(options());
+            out.real = made instanceof PublicKeyCredential && made.response instanceof AuthenticatorAttestationResponse && made.rawId.byteLength === 32 && made.toJSON().id === made.id;
+            const first = told(made.response.clientDataJSON), auth = raw(made.response.getAuthenticatorData());
+            out.made = first.type === 'webauthn.create' && first.origin === 'https://example.com' && first.challenge === btoa(String.fromCharCode(...asked)).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+            out.site = same(auth.slice(0, 32), await hash(new TextEncoder().encode('example.com'))) && auth[32] === 0x45 && same(auth.slice(55, 87), raw(made.rawId));
+            const object = raw(made.response.attestationObject); out.object = object[0] === 0xa3 && object[object.length - auth.length - 1] === auth.length && same(object.slice(-auth.length), auth);
+            const key = await crypto.subtle.importKey('spki', made.response.getPublicKey(), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']);
+            const point = raw(await crypto.subtle.exportKey('raw', key)); out.point = same(auth.slice(97, 129), point.slice(1, 33)) && same(auth.slice(132, 164), point.slice(33));
+            const got = await own.get({ publicKey: { challenge: asked, rpId: 'example.com', allowCredentials: [{ type: 'public-key', id: made.rawId }] } });
+            const der = raw(got.response.signature), part = at => { const n = der[at + 1], x = der.slice(at + 2, at + 2 + n); return [at + 2 + n, new Uint8Array([...new Uint8Array(33), ...x]).slice(-32)] };
+            const [next, r] = part(2), [, s] = part(next), signed = new Uint8Array([...raw(got.response.authenticatorData), ...await hash(got.response.clientDataJSON)]);
+            out.signature = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, new Uint8Array([...r, ...s]), signed);
+            out.user = same(raw(got.response.userHandle), user) && got.id === made.id && told(got.response.clientDataJSON).type === 'webauthn.get';
+            out.anyone = (await own.get({ publicKey: { challenge: asked } })).id === made.id;
+            out.twice = await fails(() => own.create(options({ excludeCredentials: [{ type: 'public-key', id: made.rawId }] })), 'InvalidStateError');
+            out.wrongSite = await fails(() => own.get({ publicKey: { challenge: asked, rpId: 'github.com' } }), 'SecurityError');
+            out.wrongEnding = await fails(() => own.create(options({ rp: { id: 'com', name: 'x' } })), 'SecurityError');
+            out.unknown = await fails(() => own.get({ publicKey: { challenge: asked, allowCredentials: [{ type: 'public-key', id: new Uint8Array(32) }] } }), 'NotAllowedError');
+            out.givenUp = await fails(() => own.get({ publicKey: { challenge: asked }, signal: AbortSignal.abort() }), 'AbortError');
+            return JSON.stringify(out);
+            """
+            if let web = browser.page?.web {
+                var answer = "nothing"
+                do { answer = try await web.callAsyncJavaScript(site, arguments: [:], in: nil, contentWorld: .page) as? String ?? "nothing" } catch { answer = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? "\(error)" }
+                let results = (try? JSONSerialization.jsonObject(with: Data(answer.utf8))) as? [String: Any] ?? [:]
+                say("passkeys", results.count == 14 && results.values.allSatisfy { $0 as? Bool == true }, answer)
+                say("passkeys are kept", vault.passkeys("example.com").count == 1 && vault.passkeys("example.com").first?.name == "me@example.com")
+                // A page that loads ahead, or that isn't in front, gets nothing.
+                browser.newTab()
+                let behind = try? await web.callAsyncJavaScript("try { await navigator.credentials.get({ publicKey: { challenge: new Uint8Array(32) } }); return 'went through' } catch (e) { return e.name }", arguments: [:], in: nil, contentWorld: .page)
+                say("passkeys only for the page in front", behind as? String == "NotAllowedError", "\(behind ?? "nothing")")
+                _ = vault.save([("example.com", "me@example.com", "first-Pass1")])
+                await picture("passwords.png", 900, 560, VaultView())
+            }
+            let old = try? JSONDecoder().decode(Vault.File.self, from: Data(#"{"logins":[{"id":"1","site":"a.com","user":"me","sealed":"AAAA","at":1}],"never":["b.com"]}"#.utf8))
+            say("older password files still open", old?.logins.count == 1 && old?.passkeys == nil)
+            for tab in browser.tabs { browser.close(tab) }
+
             // Two profiles must not know each other's cookies.
             @MainActor func cookie(_ script: String) async -> String { if let web = browser.page?.web { return await ask(web, script) }; return "no page" }
             browser.openTab("https://example.com/"); try? await Task.sleep(for: .seconds(3))
@@ -209,5 +272,47 @@ import WebKit
             exit(bad == 0 ? 0 : 1)
         }
         app.run()
+    }
+}
+
+/// `Blank --links <file>`: a second Blank that macOS starts with a link, as if another app had opened one. It then sends itself
+/// more links, with its window closed, tucked away and hidden, and writes down what became of them.
+@MainActor enum LinkTest {
+    nonisolated static let on = CommandLine.arguments.contains("--links")
+    static var calls: [String] = []
+    private static var lines: [String] = []
+    private static var window: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true } }
+
+    static func begin() {
+        Task {
+            try? await Task.sleep(for: .seconds(4)); note("cold")
+            window?.close(); try? await Task.sleep(for: .seconds(1))
+            await send("closed")
+            await send("open")
+            window?.miniaturize(nil); try? await Task.sleep(for: .seconds(1.5))
+            await send("small")
+            NSApp.hide(nil); try? await Task.sleep(for: .seconds(1))
+            await send("hidden")
+            // A web page that lies on this Mac.
+            let page = FileManager.default.temporaryDirectory.appendingPathComponent("blank-check.html")
+            try? "<title>From this Mac</title><p>hello".write(to: page, atomically: true, encoding: .utf8)
+            Browser.shared.open(outside: [page]); try? await Task.sleep(for: .seconds(2))
+            let shown = Browser.shared.page?.title ?? "none"
+            lines.append("\(shown == "From this Mac" ? "ok" : "BAD") file: shows \(shown)")
+            if let place = CommandLine.arguments.last { try? lines.joined(separator: "\n").write(toFile: place, atomically: true, encoding: .utf8) }
+            exit(0)
+        }
+    }
+    private static func send(_ name: String) async {
+        let event = NSAppleEventDescriptor(eventClass: AEEventClass(kInternetEventClass), eventID: AEEventID(kAEGetURL), targetDescriptor: .currentProcess(), returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+        event.setParam(NSAppleEventDescriptor(string: "https://example.com/?\(name)"), forKeyword: AEKeyword(keyDirectObject))
+        do { _ = try event.sendEvent(options: [.noReply], timeout: 5) } catch { lines.append("\(name): not sent, \(error)") }
+        try? await Task.sleep(for: .seconds(2.5))
+        note(name)
+    }
+    private static func note(_ name: String) {
+        let browser = Browser.shared, link = "https://example.com/?\(name)"
+        let good = browser.page?.url == link && window?.isVisible == true && window?.isMiniaturized == false && !NSApp.isHidden
+        lines.append("\(good ? "ok" : "BAD") \(name): heard \(calls.contains(link)), page in front \(browser.page?.url ?? "none"), tabs \(browser.tabs.count), window \(window == nil ? "gone" : window?.isMiniaturized == true ? "tucked away" : window?.isVisible == true ? "there" : "closed")\(NSApp.isHidden ? ", hidden" : "")")
     }
 }

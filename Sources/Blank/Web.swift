@@ -109,6 +109,7 @@ final class SiteKeys: NSObject {
         let controller = web.configuration.userContentController
         Blocker.shared.apply(to: controller, blocking: blocking, links: links)
         controller.add(self, contentWorld: .world(name: "blank"), name: "blank")
+        controller.addScriptMessageHandler(Passkeys.shared, contentWorld: .page, name: "blankPasskeys")
         web.navigationDelegate = self; web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = true
         web.allowsMagnification = true
@@ -148,6 +149,8 @@ final class SiteKeys: NSObject {
         guard let url = action.request.url else { return .allow }
         let page = browser.page(for: webView), early = page?.early == true
         if action.shouldPerformDownload { return early ? .cancel : .download }
+        // A file from this Mac, but only if you opened one yourself.
+        if url.isFileURL { return page?.url.hasPrefix("file://") == true ? .allow : .cancel }
         if !["http", "https", "about", "blob", "data"].contains(url.scheme?.lowercased() ?? "") {
             if !early, action.targetFrame?.isMainFrame != false { openOutside(url) }
             return .cancel

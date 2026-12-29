@@ -75,12 +75,12 @@ struct SearchEngine: Identifiable {
         return own.appendingPathComponent(name)
     }
     static func forget(_ profile: Profile) { try? FileManager.default.removeItem(at: folder.appendingPathComponent("profiles/\(profile.id)")) }
-    static let checking = CommandLine.arguments.contains("--check")
+    static let checking = CommandLine.arguments.contains("--check") || LinkTest.on
 
     static func file(_ name: String) -> URL { folder.appendingPathComponent(name) }
     /// The first time, the settings, favourites and history of the older Blanks come along. They are only read.
     static func read<T: Decodable>(_ name: String, _ usual: T, older: Bool = true) -> T {
-        if profile.isPrivate { return usual }
+        if profile.isPrivate || LinkTest.on { return usual }
         let more = older && profile.id == "main" ? [base.appendingPathComponent("sg.ricky.blank2"), base.appendingPathComponent("Blank")] : []
         for file in [place(name)] + more.map({ $0.appendingPathComponent(name) }) {
             if let data = try? Data(contentsOf: file), let value = try? JSONDecoder().decode(T.self, from: data) { return value }

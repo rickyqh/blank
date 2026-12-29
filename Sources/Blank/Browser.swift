@@ -81,11 +81,11 @@ struct Suggestion: Identifiable, Hashable {
 
 enum Address {
     static func host(_ url: String) -> String { URL(string: url)?.host() ?? "" }
-    static func short(_ url: String) -> String { let name = host(url); return name.hasPrefix("www.") ? String(name.dropFirst(4)) : name }
+    static func short(_ url: String) -> String { if url.hasPrefix("file://") { return URL(string: url)?.lastPathComponent ?? "" }; let name = host(url); return name.hasPrefix("www.") ? String(name.dropFirst(4)) : name }
     /// The whole address without its https://, for reading.
     static func plain(_ url: String) -> String {
         var text = url.removingPercentEncoding ?? url
-        for start in ["https://", "http://", "www."] where text.hasPrefix(start) { text.removeFirst(start.count) }
+        for start in ["https://", "http://", "www.", "file://"] where text.hasPrefix(start) { text.removeFirst(start.count) }
         return text.hasSuffix("/") ? String(text.dropLast()) : text
     }
     static func isWeb(_ url: String) -> Bool { let url = url.lowercased(); return url.hasPrefix("http://") || url.hasPrefix("https://") }
@@ -109,6 +109,23 @@ enum Address {
 @MainActor @Observable final class Browser {
     static let shared = Browser()
     static let version = "3.0"
+    /// Brings the window back if it was closed, tucked away or hidden. SwiftUI gives this to the app when it starts.
+    @ObservationIgnored var openWindow: (() -> Void)?
+    /// A link or a page from another app.
+    func open(outside urls: [URL]) {
+        openWindow?()
+        NSApp.activate()
+        begin()
+        for url in urls where Address.isWeb(url.absoluteString) || url.isFileURL { if page == nil { go(url.absoluteString) } else { openTab(url.absoluteString) } }
+    }
+    /// macOS asks you once more itself.
+    func makeDefault() {
+        // If there are more copies of Blank on this Mac, links go to this one.
+        LSRegisterURL(Bundle.main.bundleURL as CFURL, true)
+        NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpenURLsWithScheme: "https") { error in
+            Task { @MainActor in Browser.shared.say(error == nil ? "Links now open in Blank" : "Blank isn't the default browser. You can choose it in System Settings, under Desktop & Dock.") }
+        }
+    }
     private static let keptPages = 4
 
     private(set) var tabs: [Tab] = []
@@ -279,7 +296,7 @@ enum Address {
             if early { page.web?.setAllMediaPlaybackSuspended(true) }
         }
         setBlocking(page, url)
-        page.web?.load(URLRequest(url: address))
+        if address.isFileURL { page.web?.loadFileURL(address, allowingReadAccessTo: address.deletingLastPathComponent()) } else { page.web?.load(URLRequest(url: address)) }
     }
     func setBlocking(_ page: Page, _ url: String) {
         let on = blocks(url)

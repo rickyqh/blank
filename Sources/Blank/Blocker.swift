@@ -19,6 +19,7 @@ import WebKit
     try { new PerformanceObserver((list, watcher) => { const first = list.getEntriesByName("first-contentful-paint")[0]; if (!first) return; watcher.disconnect();
       webkit.messageHandlers.blank.postMessage({ kind: "seen", url: "", at: performance.timeOrigin + first.startTime }); }).observe({ type: "paint", buffered: true }); } catch {}
     """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .world(name: "blank"))
+    private lazy var passkey = WKUserScript(source: Self.text("passkey", "js"), injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page)
     private lazy var youtube = WKUserScript(source: Self.text("youtube", "js"), injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page)
 
     func load() async {
@@ -52,6 +53,7 @@ import WebKit
         if links { controller.addUserScript(link) }
         controller.addUserScript(login)
         controller.addUserScript(time)
+        controller.addUserScript(passkey)
         guard blocking else { return }
         controller.addUserScript(youtube)
         for list in lists { controller.add(list) }

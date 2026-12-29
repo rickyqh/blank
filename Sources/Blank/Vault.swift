@@ -13,7 +13,7 @@ struct Login: Codable, Identifiable, Hashable { var id = UUID().uuidString; var 
 enum Lock {
     typealias Key = SecureEnclave.P256.KeyAgreement.PrivateKey
     static func access(asks: Bool) -> SecAccessControl? {
-        SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, asks ? [.privateKeyUsage, .userPresence] : .privateKeyUsage, nil)
+        SecAccessControlCreateWithFlags(nil, asks ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, asks ? [.privateKeyUsage, .userPresence] : .privateKeyUsage, nil)
     }
     static func make(asks: Bool) throws -> Data {
         guard SecureEnclave.isAvailable, let access = access(asks: asks) else { throw CocoaError(.featureUnsupported) }
@@ -40,7 +40,7 @@ enum Lock {
 /// The passwords of the profile you are in. Each profile has its own file and its own key.
 @MainActor @Observable final class Vault {
     static let shared = Vault()
-    struct File: Codable { var key: Data?; var logins: [Login] = []; var never: [String] = [] }
+    struct File: Codable { var key: Data?; var logins: [Login] = []; var never: [String] = []; var passkeys: [Passkey]? }
     struct Offer: Equatable { var site: String, user: String, pass: String, update: Bool }
     struct Spot: Equatable { var box: CGRect, fresh: Bool }
 
@@ -156,6 +156,23 @@ enum Lock {
         guard let now = offer else { return }
         var new = file; new.never.append(now.site); _ = store(new)
         withAnimation { offer = nil }
+    }
+    func passkeys(_ site: String) -> [Passkey] { usable ? (file.passkeys ?? []).filter { $0.site == site } : [] }
+    /// A new passkey for the same account takes the place of the old one, as the site expects.
+    func keep(_ passkey: Passkey) -> Bool {
+        var new = file
+        new.passkeys = (new.passkeys ?? []).filter { $0.site != passkey.site || $0.user != passkey.user } + [passkey]
+        return store(new)
+    }
+    func delete(_ passkey: Passkey) {
+        let alert = NSAlert()
+        alert.messageText = "Delete the passkey for \(passkey.site)?"
+        alert.informativeText = (passkey.name.isEmpty ? "" : "Name: \(passkey.name). ") + "You won't be able to sign in with it any more, so make sure you have another way in. This can't be undone."
+        alert.addButton(withTitle: "Delete").hasDestructiveAction = true
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        var new = file; new.passkeys?.removeAll { $0.id == passkey.id }
+        _ = store(new)
     }
     func askAgain() { var new = file; new.never = []; _ = store(new) }
 
@@ -406,6 +423,10 @@ struct VaultView: View {
         let text = text.lowercased()
         return vault.file.logins.filter { text.isEmpty || $0.site.contains(text) || $0.user.lowercased().contains(text) }.sorted { ($0.site, $0.user) < ($1.site, $1.user) }
     }
+    private var keys: [Passkey] {
+        let text = text.lowercased()
+        return (vault.file.passkeys ?? []).filter { text.isEmpty || $0.site.contains(text) || $0.name.lowercased().contains(text) }.sorted { ($0.site, $0.name) < ($1.site, $1.name) }
+    }
     private var host: String { Vault.site(Address.host(site.contains("://") ? site : "https://" + site.trimmingCharacters(in: .whitespaces))) }
     private func add() { guard host.contains("."), !pass.isEmpty else { return }; if vault.save([(host, user, pass)]) { site = ""; user = ""; pass = ""; withAnimation { adding = false } } }
     var body: some View {
@@ -433,7 +454,7 @@ struct VaultView: View {
                     }
                     .textFieldStyle(.roundedBorder)
                 }
-                if found.isEmpty {
+                if found.isEmpty && keys.isEmpty {
                     VStack(spacing: 10) {
                         Text(text.isEmpty ? "No passwords in this profile yet" : "Nothing found").font(.system(size: 15, weight: .semibold))
                         if text.isEmpty {
@@ -443,13 +464,26 @@ struct VaultView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    ScrollView { LazyVStack(spacing: 2) { ForEach(found) { row($0) } } }
+                    ScrollView { LazyVStack(spacing: 2) { ForEach(keys) { row($0) }; ForEach(found) { row($0) } } }
                 }
                 Text("Locked by this Mac's security chip. Opens with Touch ID or your Mac password.").font(.system(size: 11)).foregroundStyle(.secondary)
             }
             .padding(18).frame(width: 580, height: 480).glass(corner: 26)
         }
         .onChange(of: vault.isOpen) { if !vault.isOpen { clear = [:] } }
+    }
+    private func row(_ key: Passkey) -> some View {
+        HStack(spacing: 10) {
+            SiteIcon(address: browser.visits[key.site]?.icon ?? browser.visits["www." + key.site]?.icon, name: key.site, size: 20)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(key.site).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                Text(key.name.isEmpty ? "No name" : key.name).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Label("Passkey", systemImage: "person.badge.key.fill").font(.system(size: 11)).foregroundStyle(.secondary)
+            BarButton("Delete", "trash") { vault.delete(key) }
+        }
+        .padding(.horizontal, 8).frame(height: 44)
     }
     private func row(_ login: Login) -> some View {
         HStack(spacing: 10) {

@@ -7,9 +7,33 @@ import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var keys: Any?
+    /// Another copy of Blank that already runs. Two at once would work on the same files, so this one hands over and quits.
+    @MainActor private static let other: NSRunningApplication? = LinkTest.on ? nil : NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").first {
+        $0 != .current && $0.activationPolicy == .regular && !$0.isTerminated && $0.bundleURL != nil && $0.bundleURL != Bundle.main.bundleURL && $0.bundleURL?.deletingLastPathComponent().lastPathComponent != "build"
+    }
+    /// If Blank is the default browser and there is a second copy of it somewhere, macOS may give the links to that one. This one is in use, so they belong here.
+    @MainActor private static func claim() {
+        Task {
+            try? await Task.sleep(for: .seconds(20))
+            guard let link = URL(string: "https://example.com/") else { return }
+            if let now = NSWorkspace.shared.urlForApplication(toOpen: link), now != Bundle.main.bundleURL, Bundle(url: now)?.bundleIdentifier == Bundle.main.bundleIdentifier { LSRegisterURL(Bundle.main.bundleURL as CFURL, true) }
+            NSLog("Links go to %@", NSWorkspace.shared.urlForApplication(toOpen: link)?.path ?? "nothing")
+        }
+    }
+    @MainActor private static func hand(_ urls: [URL], to other: NSRunningApplication) {
+        guard let place = other.bundleURL else { return }
+        let how = NSWorkspace.OpenConfiguration()
+        if urls.isEmpty { NSWorkspace.shared.openApplication(at: place, configuration: how) { _, _ in Task { @MainActor in NSApp.terminate(nil) } } }
+        else { NSWorkspace.shared.open(urls, withApplicationAt: place, configuration: how) { _, _ in Task { @MainActor in NSApp.terminate(nil) } } }
+    }
     func applicationDidFinishLaunching(_ note: Notification) {
         // A few keys that the menu can't have, because macOS uses them for windows.
         keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in MainActor.assumeIsolated { Self.took(event) } ? nil : event }
+        MainActor.assumeIsolated {
+            if LinkTest.on { LinkTest.begin() }
+            // Links come in right before this. Without one, only show the Blank that already runs.
+            if let other = Self.other, LinkTest.calls.isEmpty { Self.hand([], to: other) } else if !LinkTest.on { Self.claim() }
+        }
     }
     @MainActor private static func took(_ event: NSEvent) -> Bool {
         guard let window = NSApp.keyWindow, !PopupWindow.all.contains(where: { $0.window === window }), window.identifier?.rawValue.contains("main") == true else { return false }
@@ -26,10 +50,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func application(_ app: NSApplication, open urls: [URL]) {
         MainActor.assumeIsolated {
-            let browser = Browser.shared
-            browser.begin()
-            for url in urls where Address.isWeb(url.absoluteString) { if browser.page == nil { browser.go(url.absoluteString) } else { browser.openTab(url.absoluteString) } }
-            app.activate()
+            LinkTest.calls += urls.map(\.absoluteString)
+            if let other = Self.other { Self.hand(urls, to: other) } else { Browser.shared.open(outside: urls) }
         }
     }
     func applicationWillTerminate(_ note: Notification) { MainActor.assumeIsolated { Store.flush() } }
@@ -39,8 +61,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct BlankApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var browser = Browser.shared
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
+        let _ = Browser.shared.openWindow = { openWindow(id: "main") }
         Window("Blank", id: "main") { BrowserView() }
             .defaultSize(width: 1280, height: 840)
             .windowStyle(.hiddenTitleBar)
@@ -52,7 +76,7 @@ struct BlankApp: App {
     @CommandsBuilder private var menus: some Commands {
         CommandGroup(replacing: .appSettings) {
             Button("Settings…") { browser.showSettings = true }.keyboardShortcut(",")
-            Button("Make Blank the Default Browser") { NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpenURLsWithScheme: "http") { _ in } }
+            Button("Make Blank the Default Browser") { browser.makeDefault() }
             Button("Clear History and Site Data…") { browser.clearData() }
         }
         CommandGroup(replacing: .newItem) {
