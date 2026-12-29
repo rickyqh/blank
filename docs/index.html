@@ -1,0 +1,179 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Blank, a browser for Mac. Public beta.</title>
+<meta name=description content="Blank is a free Mac browser that starts loading before you press Enter, keeps ads out and gives you one slim bar. Public beta."><meta property=og:title content="Blank, a browser for Mac"><meta property=og:image content="https://rickyqh.github.io/blank/poster.jpg"><link rel=icon href=icon.png>
+<style>
+@font-face{font-family:G;src:url(fonts/geist.woff2);font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;margin:0}html{background:#111214}body{font-family:G,system-ui,sans-serif;color:#15171a;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #3a6fd6;outline-offset:4px;border-radius:12px}
+.top{min-height:100svh;background:#111214;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:6vh 7vw;gap:4.5vh}
+.mark{display:flex;align-items:center;gap:clamp(18px,2.600vw,48px)}.mark i{width:clamp(76px,13vw,232px);aspect-ratio:1;border-radius:23.500%;background:#fff;flex:none}
+h1{font-size:clamp(76px,14.500vw,264px);font-weight:640;letter-spacing:-.06em;line-height:.95}
+.lead{font-size:clamp(21px,2.100vw,34px);line-height:1.32;letter-spacing:-.022em;max-width:25em;color:#c9ced4;text-wrap:pretty}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.b{font:560 18px/1 G,sans-serif;letter-spacing:-.01em;border:0;cursor:pointer;text-decoration:none;padding:19px 28px;border-radius:99px;background:#fff;color:#111214;transition:transform .25s cubic-bezier(.2,.9,.3,1.300)}.b:hover{transform:scale(1.035)}.b:active{transform:scale(.98)}
+.b.q{background:#26292d;color:#fff}.fine{color:#939ba4;font-size:16px;line-height:1.5}
+#stage{height:1050vh;position:relative}#pin{position:sticky;top:0;height:100vh;overflow:hidden}
+#s{overflow:visible;position:absolute;width:1920px;height:1080px;transform-origin:0 0;font-family:G,sans-serif;color:#15171a}.a{position:absolute;left:0;top:0;transform-origin:0 0}
+.cap{position:absolute;font-weight:600;letter-spacing:-.045em;line-height:1.02;font-size:92px}.cap .w{display:inline-block;overflow:hidden;padding:.06em .05em .14em 0;margin:-.06em .17em -.14em 0;vertical-align:top}.cap .w i{display:inline-block;font-style:normal}
+.sub{position:absolute;font-size:31px;line-height:1.36;letter-spacing:-.012em;font-weight:420}
+#M{background:#fff;box-shadow:0 40px 90px rgba(20,30,50,.18),0 4px 14px rgba(20,30,50,.08)}
+#W{width:1600px;height:900px;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 50px 120px rgba(20,30,50,.24),0 0 0 1px rgba(20,30,50,.08)}
+#bar{position:absolute;inset:0 0 auto 0;height:52px;background:#f3f4f5;z-index:5}
+.g{position:absolute;top:8px;height:36px;border-radius:18px;background:#fff;box-shadow:0 1px 3px rgba(20,30,50,.12),0 0 0 .5px rgba(20,30,50,.08);display:flex;align-items:center;justify-content:center;font-size:14.5px;font-weight:500;gap:7px;white-space:nowrap}
+.l{position:absolute;top:19px;width:14px;height:14px;border-radius:7px}
+.tab{position:absolute;top:3px;height:30px;border-radius:15px;display:flex;align-items:center;gap:8px;padding:0 9px;overflow:hidden}.tab b{width:17px;height:17px;border-radius:5px;flex:none}.tab span{overflow:hidden;text-overflow:ellipsis;font-weight:500}
+svg{display:block}.pg{position:absolute;left:0;top:52px;width:1600px;height:848px;background:#fff;overflow:hidden}
+.r{position:absolute;left:170px;width:760px}.r small{font-size:16px;color:#5d656e}.r h3{font-size:29px;font-weight:520;letter-spacing:-.02em;color:#1d4fc4;margin:3px 0 6px}.r p{font-size:17px;line-height:1.45;color:#434a52}
+#A{position:absolute;overflow:hidden;background:#fff;z-index:3}#Ai{width:1600px;height:848px;transform-origin:0 0;padding:0 150px;position:relative}
+.ad{overflow:hidden;border-radius:10px;position:relative;display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:-.02em}
+.ad:after{content:"Ad";position:absolute;right:10px;top:8px;font-size:13px;font-weight:600;background:rgba(0,0,0,.35);color:#fff;padding:2px 7px;border-radius:5px;letter-spacing:0}
+#Ai h1{font-size:58px;letter-spacing:-.04em;font-weight:620;padding:26px 0 16px}#Ai p{font-size:20px;line-height:1.55;color:#343a41;margin-bottom:17px}
+.fl{position:absolute;border-radius:50%}.key{position:absolute;background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:520;width:170px;height:76px}
+#film{display:none;width:100%;background:#111214}
+.end{background:#f3f4f2;padding:14vh 7vw}.end h2{font-size:clamp(38px,5vw,84px);font-weight:620;letter-spacing:-.045em;line-height:1.02;max-width:13em;text-wrap:balance}
+.end>*{max-width:1240px;margin-left:auto;margin-right:auto}.end h2{max-width:1240px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:9vh 7vw;margin-top:8vh}
+.two h3,.steps+h3{font-size:26px;font-weight:600;letter-spacing:-.03em;margin-bottom:18px}
+dl{display:grid;gap:0}dl div{padding:17px 0;border-top:1px solid #d7dad5}dt{font-weight:600;font-size:18px;letter-spacing:-.015em}dd{color:#4b535b;font-size:17px;line-height:1.5;margin-top:3px;text-wrap:pretty}
+ol{padding:0;list-style:none;counter-reset:n}ol li{counter-increment:n;padding:17px 0 17px 46px;position:relative;border-top:1px solid #d7dad5;font-size:17px;line-height:1.5}ol li:before{content:counter(n);position:absolute;left:0;top:15px;width:29px;height:29px;border-radius:9px;background:#fff;box-shadow:0 1px 4px rgba(20,30,50,.14);display:grid;place-items:center;font-weight:600;font-size:15px}
+.note{margin-top:22px;color:#4b535b;font-size:16px;line-height:1.55}
+footer{background:#111214;color:#fff;padding:11vh 7vw 9vh;display:flex;flex-wrap:wrap;gap:34px;align-items:center;justify-content:space-between}footer strong{font-size:clamp(34px,4.400vw,68px);font-weight:620;letter-spacing:-.045em;line-height:1.05}
+dialog{border:0;padding:0;background:none;width:min(94vw,1400px);max-width:none;margin:auto}dialog video{width:100%;display:block;border-radius:18px;background:#111}dialog::backdrop{background:rgba(8,9,10,.86)}dialog button{position:absolute;right:12px;top:12px;padding:12px 18px;font-size:15px}
+@media (max-width:760px),(prefers-reduced-motion:reduce){#stage{display:none}#film{display:block}}
+</style>
+<header class=top><div class=mark><i></i><h1>Blank</h1></div>
+<p class=lead>A free browser for Mac that starts loading before you press Enter, keeps the ads out, and leaves the window to the page. Now in public beta.</p>
+<div class=row><a class=b href="https://github.com/rickyqh/blank/releases/download/v3.0-beta.1/Blank-beta.zip" target=_blank rel=noopener>Download the beta</a><button class="b q" id=play>Watch the film</button><span class=fine>macOS 26 or later, Apple silicon, 3 MB</span></div></header>
+<section id=stage aria-label="How Blank works, as you scroll"><div id=pin><div id=s>
+<div id=bg class=a style="width:1920px;height:1080px"></div>
+<div id=W class=a>
+ <div id=bar><i class=l style="left:20px;background:#ff6159"></i><i class=l style="left:42px;background:#ffbe2f"></i><i class=l style="left:64px;background:#29c941"></i>
+ <div class=g style="left:98px;width:104px"><svg width=11 height=15 viewBox="0 0 11 15"><path d="M6.6 0 0 8.6h4.3L3.5 15 11 5.9H6.2z" fill="#25a85a"/></svg><span id=spd style="color:#5d656e;font-variant-numeric:tabular-nums"></span></div>
+ <div class=g style="left:212px;width:104px;gap:16px;color:#6a727b"><svg width=16 height=14 fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M7 1 1 7l6 6M1 7h14"/></svg><svg width=16 height=14 fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round opacity=.4><path d="m9 1 6 6-6 6M15 7H1"/></svg></div>
+ <div class=g id=tabs style="left:326px;display:block"></div>
+ <div class=g id=addr style="left:1140px;width:250px"><svg width=11 height=13 fill="#6a727b"><path d="M2 5V4a3.500 3.500 0 0 1 7 0v1h.5A1.500 1.500 0 0 1 11 6.500v5A1.500 1.500 0 0 1 9.500 13h-8A1.500 1.500 0 0 1 0 11.500v-5A1.500 1.500 0 0 1 1.500 5zm1.600 0h3.800V4a1.900 1.900 0 0 0-3.800 0z"/></svg><span id=ad></span></div>
+ <div class=g style="left:1400px;width:122px;gap:15px;color:#3a4149"><svg id=sh width=16 height=18 viewBox="0 0 16 18"><path d="M8 .5 15 3v5.500c0 4.300-2.900 7.600-7 9-4.100-1.400-7-4.700-7-9V3z" fill=none stroke=currentColor stroke-width=1.700 /><path d="M8 .5v17c-4.100-1.400-7-4.700-7-9V3z" fill=currentColor /></svg><svg width=18 height=17 viewBox="0 0 18 17"><path d="m9 1.300 2.300 4.900 5.300.7-3.900 3.700 1 5.300L9 13.300l-4.700 2.600 1-5.300L1.400 6.900l5.300-.7z" fill=none stroke=currentColor stroke-width=1.600 stroke-linejoin=round /></svg><svg width=16 height=4 fill=currentColor><circle cx=2 cy=2 r=1.800 /><circle cx=8 cy=2 r=1.800 /><circle cx=14 cy=2 r=1.800 /></svg></div>
+ <div class=g style="left:1532px;width:50px"><i id=dot style="width:17px;height:17px;border-radius:9px;background:#e0904a"></i></div></div>
+ <div class=pg id=R><div style="position:absolute;left:170px;top:44px;font-size:34px;font-weight:560;letter-spacing:-.03em">how big is the moon</div>
+  <div class=r style="top:122px"><small>space notes</small><h3 id=lk>How big is the Moon?</h3><p>The Moon is 3,474 km across, a bit more than a quarter of the width of Earth.</p></div>
+  <div class=r style="top:274px"><small>night sky guide</small><h3>The Moon in numbers</h3><p>Size, distance, gravity and why it always shows us the same side.</p></div>
+  <div class=r style="top:426px"><small>school of tides</small><h3>How the Moon moves the sea</h3><p>Its pull raises two bulges of water, which is why most coasts have two tides a day.</p></div>
+  <div class=r style="top:578px"><small>telescope club</small><h3>Craters you can see tonight</h3><p>Start with Tycho and Copernicus. Binoculars are enough.</p></div></div>
+ <div id=A><div id=Ai><div class=ad id=a1 style="background:#ffd400;color:#c4161c;font-size:50px">MEGA SALE ENDS NOW!!!</div>
+  <h1>How big is the Moon?</h1><div style="display:flex;gap:46px"><div style="flex:1"><p>The Moon is 3,474 km across. Put it on a map of Australia and it would nearly reach from Perth to Brisbane.</p><div class=ad id=a2 style="background:#6d28ff;color:#fff;font-size:34px">You won't BELIEVE this trick</div><p>It is about 384,400 km away on average. All the other planets would just about fit side by side in the gap between us.</p><p>Its gravity is one sixth of ours, so a jump that lifts you half a metre here would lift you three metres there.</p><p>The same side always faces us, because it turns once in exactly the time it takes to go around.</p></div>
+  <div style="width:360px;flex:none"><div style="width:360px;height:300px;border-radius:16px;background:#12151c;position:relative;overflow:hidden"><i style="position:absolute;left:70px;top:40px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 34% 32%,#f7f5ef,#cfccc4 52%,#77756f 88%)"></i><i class=fl style="left:120px;top:88px;width:44px;height:44px;background:#b7b4ab"></i><i class=fl style="left:190px;top:140px;width:62px;height:58px;background:#aeaba2"></i><i class=fl style="left:150px;top:196px;width:26px;height:26px;background:#b3b0a7"></i></div><div class=ad id=a3 style="background:#ff2e63;color:#fff;font-size:44px;margin-top:20px;text-align:center;line-height:1">SPIN<br>&amp; WIN</div></div></div></div></div>
+ <div id=ring class=fl style="z-index:4"></div>
+</div>
+<div id=F0 class=fl></div><div id=F1 class=fl></div><div id=F2 class=fl></div>
+<div id=M class=a><div id=Mi style="position:absolute;inset:0;overflow:hidden;border-radius:inherit"></div></div>
+<div id=typed style="position:absolute;font-size:40px;font-weight:460;letter-spacing:-.02em;white-space:pre"></div>
+<svg id=mag class=a width=40 height=40 fill=none stroke="#7b838c" stroke-width=4 stroke-linecap=round><circle cx=17 cy=17 r=12 /><path d="m26 26 9 9"/></svg>
+<div id=ent class=key>Enter ↵</div>
+<div id=pn style="position:absolute;left:0;width:1920px;text-align:center;font-weight:640;letter-spacing:-.06em;font-size:300px;color:#fff;top:300px;line-height:1.1"></div>
+<div id=card></div>
+<svg id=fp class=a width=220 height=220 viewBox="0 0 110 110" fill=none stroke="#fff" stroke-width=4.600 stroke-linecap=round><path pathLength=1 d="M27 40c6-11 17-17 28-17s22 6 28 17"/><path pathLength=1 d="M25 66c-2-23 12-33 30-33s32 11 31 34"/><path pathLength=1 d="M36 80c-3-7-3-13-2-19 2-11 11-17 21-17s20 7 20 20c0 6-1 11-3 17"/><path pathLength=1 d="M48 88c-3-8-4-15-3-23 1-6 5-10 10-10s10 4 10 11c0 8-2 14-4 20"/><path pathLength=1 d="M55 67c0 8-1 15-3 22"/></svg>
+<div id=wm style="position:absolute;font-weight:640;letter-spacing:-.06em;font-size:230px;line-height:1.1;overflow:hidden;color:#fff;white-space:nowrap"><span style="display:inline-block">Blank</span></div>
+<svg id=cur class=a width=44 height=52 viewBox="0 0 22 26"><path d="M2 1.500v19.200l4.900-4.500 3.100 7.300 3.600-1.500-3.100-7.200h6.700z" fill="#111" stroke="#fff" stroke-width=1.800 stroke-linejoin=round /></svg>
+<div id=caps></div></div></div></section>
+<video id=film src="blank-beta.mp4" poster="poster.jpg" controls playsinline preload=none></video>
+<main class=end><h2>What is in the beta</h2><div class=two><section><h3>Features</h3><dl>
+<div><dt>Loads ahead</dt><dd>Pause while typing, or rest the mouse on a link, and the page is already on its way.</dd></div>
+<div><dt>Ad and tracker blocking</dt><dd>224,699 rules, built in. Turn it off for any site with the shield.</dd></div>
+<div><dt>One slim bar</dt><dd>Tabs, address and buttons share a single row. It can also hide until you need it.</dd></div>
+<div><dt>Profiles</dt><dd>Separate sign-ins, history, tabs, colours and passwords. A private profile keeps nothing.</dd></div>
+<div><dt>Passwords</dt><dd>Saved per profile, locked by the security chip in your Mac, opened with Touch ID.</dd></div>
+<div><dt>Load time you can see</dt><dd>The corner shows how long you waited for each page.</dd></div></dl></section>
+<section><h3>Install it</h3><ol><li>Download <a href="https://github.com/rickyqh/blank/releases/download/v3.0-beta.1/Blank-beta.zip" target=_blank rel=noopener>Blank-beta.zip</a> and open it.</li><li>Move Blank to your Applications folder and open it.</li><li>macOS stops it the first time, because the beta isn't registered with Apple yet. Open System Settings, then Privacy &amp; Security, scroll down and click Open Anyway.</li></ol>
+<p class=note>Only do that for apps you trust. All of the code is on <a href="https://github.com/rickyqh/blank" target=_blank rel=noopener>GitHub</a>, so you can read it or build it yourself.</p>
+<h3 style="margin-top:7vh">Good to know</h3><dl><div><dt>It is a beta</dt><dd>Expect rough edges, and keep your usual browser around.</dd></div><div><dt>Google sign-in may not work</dt><dd>Google decides which browsers it lets in, and Blank doesn't pretend to be another one.</dd></div><div><dt>Passwords stay on this Mac</dt><dd>They can't be opened anywhere else, so export a copy of the important ones.</dd></div></dl></section></div></main>
+<footer><strong>Start with nothing.</strong><div class=row><a class=b href="https://github.com/rickyqh/blank/releases/download/v3.0-beta.1/Blank-beta.zip" target=_blank rel=noopener>Download the beta</a><a class="b q" href="https://github.com/rickyqh/blank" target=_blank rel=noopener>See it on GitHub</a></div></footer>
+<dialog id=d><video src="blank-beta.mp4" poster="poster.jpg" controls playsinline preload=none></video><button class="b q">Close</button></dialog>
+<script>
+const $=i=>document.getElementById(i),C=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),L=(a,b,p)=>a+(b-a)*p;
+const io=p=>p<.5?16*p**5:1-(-2*p+2)**5/2,out=p=>p>=1?1:1-2**(-10*p),li=p=>p,inn=p=>p*p*p,sp=p=>p>=1?1:1-Math.exp(-7*p)*Math.cos(9.500*p);
+const P=(t,a,b,e=io)=>e(C((t-a)/(b-a)));
+const T=(t,k)=>{let v=k[0][1],pt=k[0][0];for(let i=1;i<k.length;i++){const[b,x,e=io,a=k[i-1][0]]=k[i];if(t<=a)break;v=mix(v,x,e(C((t-a)/(b-a))))}return v};
+const mix=(a,b,p)=>typeof a=='number'?L(a,b,p):Array.isArray(a)?a.map((x,i)=>L(x,b[i],p)):rgb(hx(a).map((x,i)=>L(x,hx(b)[i],p)));
+const hx=h=>h[0]=='#'?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):h.match(/[\d.]+/g).map(Number),rgb=a=>`rgb(${a.map(x=>x.toFixed(1))})`;
+const st=(e,o)=>Object.assign(e.style,o),px=x=>x.toFixed(2)+'px';
+// Every caption: words rise from behind a line, and leave upwards.
+const caps=[[4.7,9.2,'Results before you press Enter.',{left:0,width:1920,top:120,textAlign:'center',fontSize:100}],
+[11.300,15.500,'See the page before you click.',{left:110,width:540,top:330}],
+[17.300,22.400,"Ads don't make it in.",{left:1310,width:520,top:300}],
+[23.500,27.300,'One slim bar. | The rest is your page.',{left:150,width:1560,top:430,fontSize:130}],
+[33.300,37.600,'Passwords, behind your fingerprint.',{left:140,width:760,top:330,fontSize:100}]].map(([a,b,t,o])=>{const d=document.createElement('div');d.className='cap';for(const k in o)d.style[k]=typeof o[k]=='number'?o[k]+'px':o[k];d.innerHTML=t.split(' ').map(w=>w=='|'?'<br>':`<span class=w><i>${w}</i></span>`).join('');$('caps').append(d);return{a,b,d,w:[...d.querySelectorAll('i')]}});
+const subs=[[12.300,15.450,'Rest the mouse on a link and it is already loading.',{left:114,width:480,top:650}],[18.900,22.300,'',{left:1314,width:470,top:560}],[34.400,37.500,'Each profile keeps its own, locked by the security chip in your Mac.',{left:144,width:640,top:670}],[28.500,31.950,'Its own sign-ins, history, tabs and passwords.',{left:0,width:1920,top:690,textAlign:'center',color:'#fff',fontSize:40}]].map(([a,b,t,o])=>{const d=document.createElement('div');d.className='sub';for(const k in o)d.style[k]=typeof o[k]=='number'?o[k]+'px':o[k];d.textContent=t;$('caps').append(d);return{a,b,d}});
+const tabs=[['How big is the Moon?','#8f9399'],['Sourdough basics','#d08a3c'],['Night trains','#2f6fd0'],['Weather','#30a090'],['Chess openings','#555b66']].map(([n,c])=>{const d=document.createElement('div');d.className='tab';d.innerHTML=`<b style="background:${c}"></b><span>${n}</span>`;$('tabs').append(d);return d});
+const plus=document.createElement('div');plus.style.cssText='position:absolute;top:6px;font-size:20px;line-height:22px;width:30px;text-align:center;color:#3a4149';plus.textContent='+';$('tabs').append(plus);
+const Q='how big is the moon',card=$('card');
+card.style.cssText='position:absolute;left:1090px;top:250px;width:640px;height:400px;padding:44px 48px';
+card.innerHTML='<div style="font-size:36px;font-weight:600;letter-spacing:-.03em">Welcome back</div><div style="font-size:21px;color:#5d656e;margin:6px 0 26px">Sign in to continue</div><div class=f><span id=f1></span></div><div class=f style="margin-top:16px"><span id=f2 style="letter-spacing:.16em"></span></div>';
+card.querySelectorAll('.f').forEach(f=>f.style.cssText+='height:66px;border-radius:16px;background:#f1f3f4;display:flex;align-items:center;padding:0 24px;font-size:25px');
+window.draw=t=>{
+ // stage colour
+ $('bg').style.background=T(t,[[3.500,'#111214'],[4.500,'#d3e2ef'],[10.200,'#d3e2ef'],[11.300,'#cfe0d3'],[15.700,'#cfe0d3'],[17,'#f4d6c1'],[31,'#f4d6c1'],[31.010,'#e6ece6'],[37.600,'#e6ece6'],[38.500,'#111214']]);
+ // the white shape: icon, search bar, sign-in card, icon
+ const m=T(t,[[0,[960,-300,250,250,58]],[1.100,[960,540,250,250,58],sp,.25],[2.050,[600,540,250,250,58],io,1.350],[4.300,[960,560,900,112,56],io,3.350],[9.500,[960,560,900,112,56],io,9.400],[10.150,[1455,137,250,36,18],io,9.400]]);
+ let M=m;if(t>31)M=T(t,[[32.300,[1410,1300,640,400,40]],[33.300,[1410,450,640,400,40],out],[37.500,[1410,450,640,400,40]],[38.500,[600,470,250,250,58],io]]);
+ st($('M'),{transform:`translate(${px(M[0]-M[2]/2)},${px(M[1]-M[3]/2)})`,width:px(M[2]),height:px(M[3]),borderRadius:px(M[4]),opacity:t<31?1-P(t,9.950,10.150,li):1,display:t>10.200&&t<32.200?'none':''});
+ // name
+ const wi=t<10?P(t,1.500,2.300,out):P(t,38.300,39.100,out),wo=P(t,3.150,3.600,inn),wy=t<10?410:340;
+ st($('wm'),{left:'770px',top:wy+'px',display:(t>1.400&&t<3.700)||t>38.200?'':'none'});$('wm').firstChild.style.transform=`translateY(${(1-wi)*110-(t<10?wo*110:0)}%)`;
+ // typing
+ const n=Math.floor(C((t-4.900)/2.100)*Q.length+.001),fo=1-P(t,9.300,9.600,li);
+ $('typed').textContent=Q.slice(0,n)+(t>4.300&&t<9.300&&(t*2.200%1<.55||(t>4.900&&t<7.100))?'|':'');st($('typed'),{left:'620px',top:'533px',opacity:P(t,4.200,4.500,li)*fo,display:t<10?'':'none'});
+ st($('mag'),{transform:'translate(552px,540px)',opacity:P(t,4.100,4.400,li)*fo});
+ const ep=P(t,8.900,9.080,out)-P(t,9.120,9.400,out);st($('ent'),{left:'875px',top:px(680+ep*9),opacity:P(t,8.200,8.500,out)*(1-P(t,9.350,9.600,li)),transform:`scale(${1-ep*.04})`,boxShadow:`0 ${10-ep*8}px 0 #b9c8d6,0 ${26-ep*14}px 40px rgba(20,40,70,.18)`,zIndex:3});
+ // the window
+ const w=T(t,[[7.200,[420,760,.675]],[8.700,[330,240,.79],out],[9.350,[330,240,.79]],[10.300,[160,90,1],io],[10.500,[160,90,1]],[11.700,[690,207,.72],io],[15.600,[690,207,.72]],[17.300,[60,207,.76],io],[22.300,[60,207,.76]],[23.700,[70,130,1.900],io],[27,[70,130,1.900]],[28,[-1260,130,1.950],io]]);
+ const bl=T(t,[[7.200,16],[8.700,9],[9.350,9],[9.900,0,out]]);
+ st($('W'),{transform:`translate(${px(w[0])},${px(w[1])}) scale(${w[2]})`,opacity:P(t,7.200,8.200,li)*T(t,[[8.700,.6],[9.350,.6],[9.800,1,li]]),filter:bl>.05?`blur(${bl}px)`:'none',display:t>7.200&&t<31?'':'none'});
+ const W=(x,y)=>[w[0]+x*w[2],w[1]+y*w[2]];
+ $('ad').textContent=t<15.700?'search':'space notes';$('spd').textContent=t<15.600?'instant':'instant';
+ // the page behind the link, first a small card and then the page itself
+ const link=P(t,12.500,12.800,out),A=T(t,[[12.500,[300,270,496,263]],[13.100,[210,276,620,328.600],sp],[15.300,[210,276,620,328.600]],[16.400,[0,52,1600,848],io]]),ro=T(t,[[15.300,26],[16.400,0]]);
+ st($('A'),{left:px(A[0]),top:px(A[1]),width:px(A[2]),height:px(A[3]),borderRadius:px(ro),opacity:P(t,12.500,12.700,li),display:t>12.500?'':'none',boxShadow:t<16.300?'0 24px 70px rgba(20,30,50,.32),0 0 0 1px rgba(20,30,50,.1)':'none'});$('Ai').style.transform=`scale(${A[2]/1600})`;
+ st($('lk'),{textDecoration:t>12.350?'underline':'none',textUnderlineOffset:'5px',textDecorationThickness:'2px'});
+ // the shield's wave
+ const rp=P(t,18.500,20.700,p=>1-(1-p)**2.200),rr=rp*1750,sx=1431,sy=26;
+ st($('ring'),{left:px(sx-rr),top:px(sy-rr),width:px(rr*2),height:px(rr*2),border:'3px solid rgba(37,168,90,.95)',boxShadow:'inset 0 0 90px rgba(37,168,90,.22)',opacity:rp>0&&rp<1?1-inn(rp)*.6:0});
+ const pul=P(t,18.200,18.500,out)-P(t,18.500,19.300,out);st($('sh'),{transform:`scale(${1+pul*.7})`,color:t>18.200?'#1e9a50':'#3a4149'});
+ const kill=(e,at,h,mb,mt=0)=>{const p=P(t,at,at+.55),q=P(t,at-.08,at+.16,out);st($(e),{height:px(h*(1-p)),marginBottom:px(mb*(1-p)),marginTop:px(mt*(1-p)),opacity:1-q,transform:`scale(${1-q*.12})`})};
+ kill('a1',19.150,120,0);kill('a3',18.950,230,0,20);kill('a2',19.350,130,17);
+ $('Ai').style.opacity=1-P(t,22.500,23,li);
+ // tabs
+ const cl=[0,0,0,0,0];[[4,24.900],[3,25.450],[2,26]].forEach(([i,at])=>cl[i]=P(t,at,at+.32,out));
+ const op=[1,...[1,2,3,4].map(i=>P(t,22.700+i*.12,23.100+i*.12,out))];let x=4;
+ tabs.forEach((d,i)=>{const s=(i&&t<22.600?0:op[i])*(1-cl[i]),wd=(t<22.600?210:L(210,150,P(t,22.700,23.200)))*s;st(d,{left:px(x),width:px(wd),opacity:C(s*1.600-.6),background:i==0?'rgba(224,144,74,.28)':'transparent',padding:s<.3?'0':'0 9px'});x+=wd+(s>.02?3*s:0)});plus.style.left=px(x);$('tabs').style.width=px(x+34);
+ // cursor
+ const c1=W(300,152),c2=W(345,205),c3=W(380,185);let cu=null,ck=0;
+ if(t>11.300&&t<16){const p=P(t,11.600,12.350);cu=[L(1500,c2[0],p),L(1000,c2[1],p)];ck=P(t,15.100,15.200)-P(t,15.250,15.400)}
+ else if(t>=24&&t<28.300){const a=W(326+4+153*4+20,28),b=W(326+4+153*3+20,28),c=W(326+4+153*2+20,28),d=W(1557,28);cu=T(t,[[24,[1300,900]],[24.750,a],[25.100,a],[25.380,b,io],[25.620,b],[25.920,c,io],[26.350,c],[26.900,[900,560]],[27.200,[900,560]],[28,d]]);ck=[24.850,25.400,25.950,28.050].reduce((s,k)=>s+C(1-Math.abs(t-k)/.1),0)}
+ else if(t>16&&t<17){cu=[c2[0],c2[1]+P(t,16,17)*300]}
+ st($('cur'),{display:cu?'':'none',opacity:cu?(t<16?P(t,11.300,11.700,li)*1:t<17?1-P(t,16,16.300,li):P(t,24,24.300,li)*(1-P(t,28.150,28.300,li))):0,transform:cu?`translate(${px(cu[0]-4)},${px(cu[1]-3)}) scale(${1-ck*.14})`:''});
+ // profiles: each one floods the screen from its dot
+ const dt=W(1557,26),fl=(e,at,c)=>{const p=P(t,at,at+.85,io),r=9*w[2]+p*3400;st($(e),{display:t>at&&t<33?'':'none',background:c});return r};
+ const sh=P(t,32.200,33.200,io);
+ [['F0',28.100,'#dd8a42'],['F1',29.500,'#3a6fd6'],['F2',30.900,'#1f8a5b']].forEach(([e,at,c],i)=>{let r=fl(e,at,c),o=dt;if(i==2&&t>32.100){r=L(3400,130,sh);o=[L(dt[0],1410,sh),L(dt[1],850,sh)];$(e).style.display=''}if(i<2&&t>32)$(e).style.display='none';if(i==2&&t>37.500){r=130*(1-P(t,37.450,37.900))}st($(e),{left:px(o[0]-r),top:px(o[1]-r),width:px(r*2),height:px(r*2)})});
+ const names=[['Main',28.500,29.550],['School',29.900,30.950],['Gaming',31.300,32.250]],nn=names.find(([,a,b])=>t>=a&&t<b);
+ st($('pn'),{display:nn?'':'none'});if(nn){const i=P(t,nn[1],nn[1]+.55,out),o=P(t,nn[2]-.250,nn[2],inn);$('pn').textContent=nn[0];st($('pn'),{transform:`translateY(${(1-i)*90-o*70}px)`,opacity:i*(1-o)})}
+ // sign-in card and fingerprint
+ const co=P(t,33.100,33.500,li)*(1-P(t,37.300,37.550,li));st(card,{opacity:co,display:t>33&&t<37.600?'':'none'});
+ const ok=P(t,35.300,35.500,li);$('f1').textContent=ok>.5?'ricky@example.com':'Email';$('f1').style.color=ok>.5?'#15171a':'#8a929a';const dn=Math.floor(P(t,35.450,35.900,li)*14);$('f2').textContent=dn?'•'.repeat(dn):'Password';st($('f2'),{color:dn?'#15171a':'#8a929a',letterSpacing:dn?'.14em':'0'});
+ const press=P(t,34.700,34.900,out)-P(t,35.150,35.500,out);
+ st($('fp'),{transform:`translate(1300px,740px) scale(${1-press*.08})`,transformOrigin:'110px 110px',opacity:P(t,33,33.200,li)*(1-P(t,37.250,37.450,li))});
+ [...$('fp').children].forEach((p,i)=>st(p,{strokeDasharray:'1 1',strokeDashoffset:1-P(t,33.100+i*.13,33.900+i*.13)}));
+ if(t>34.700&&t<37.400)$('F2').style.boxShadow=`0 0 0 ${px(P(t,34.800,35.700,out)*70)} rgba(31,138,91,${.28*(1-P(t,34.900,35.700,li))})`;else $('F2').style.boxShadow='none';
+ // words
+ for(const{a,b,d,w:ws}of caps){d.style.display=t>a-.1&&t<b+.6?'':'none';ws.forEach((e,i)=>{const p=P(t,a+i*.075,a+i*.075+.75,out),q=P(t,b+i*.025,b+i*.025+.32,inn);e.style.transform=`translateY(${(1-p)*120-q*125}%)`})}
+ subs.forEach(({a,b,d},i)=>{const p=P(t,a,a+.6,out),q=P(t,b,b+.25,li);st(d,{opacity:p*(1-q),transform:`translateY(${(1-p)*22}px)`,display:t>a&&t<b+.3?'':'none'});if(i==1)d.innerHTML=`<b style="font-size:62px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums">${Math.round(224699*P(t,18.900,20.800,p=>1-(1-p)**3)).toLocaleString('en')}</b><br>rules against ads and trackers, built in.`});
+ // the end
+ let e=$('end');if(!e){e=document.createElement('div');e.id='end';e.style.cssText='position:absolute;left:480px;top:690px;color:#fff;font-size:44px;font-weight:480;letter-spacing:-.025em;line-height:1.45';e.innerHTML='<div>Free public beta for Mac</div><div style="color:#9aa3ad;font-size:32px">Download it on GitHub</div>';$('caps').append(e)}
+ [...e.children].forEach((c,i)=>{const p=P(t,39+i*.180,39.700+i*.180,out);st(c,{opacity:p,transform:`translateY(${(1-p)*26}px)`})});e.style.display=t>39?'':'none';
+ const fin=1-P(t,42.400,43,li);$('s').style.opacity=1;st($('s'),{filter:fin<1?`brightness(${fin})`:'none'});
+};
+const S=$('s'),stage=$('stage'),pin=$('pin'),A0=4.3,B0=37.3;let now=A0,last=-1;
+function fit(){const k=Math.min(pin.clientWidth/1920,pin.clientHeight/1080);S.style.transform=`translate(${(pin.clientWidth-1920*k)/2}px,${(pin.clientHeight-1080*k)/2}px) scale(${k})`;last=-1}
+function tick(){const r=stage.getBoundingClientRect();if(r.height&&r.bottom>-200&&r.top<innerHeight+200){const p=C(-r.top/(r.height-innerHeight)),to=A0+p*(B0-A0);now+=(to-now)*.16;if(Math.abs(to-now)<.002)now=to;if(now!==last){draw(now);pin.style.background=$('bg').style.background;last=now}}requestAnimationFrame(tick)}
+addEventListener('resize',fit);fit();draw(A0);document.fonts.load('600 40px G').then(()=>{last=-1});tick();
+const d=$('d'),v=d.querySelector('video');$('play').onclick=()=>{d.showModal();v.play()};d.querySelector('button').onclick=()=>d.close();d.onclose=()=>v.pause();d.onclick=e=>{if(e.target===d)d.close()};
+</script></html>
