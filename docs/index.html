@@ -42,7 +42,7 @@ dialog{border:0;padding:0;background:none;width:min(94vw,1400px,calc(90vh*16/9))
 </style>
 <header class=top><div class=mark><i></i><h1>Blank</h1></div>
 <p class=lead>A free browser for Mac that starts loading before you press Enter, keeps the ads out, and leaves the window to the page. Now in public beta.</p>
-<div class=row><a class=b href="https://github.com/rickyqh/blank/releases/download/v3.0-beta.1/Blank-beta.zip" target=_blank rel=noopener>Download the beta</a><button class="b q" id=play>Watch the film</button><span class=fine>macOS 26 or later, Apple silicon, 3 MB</span></div></header>
+<div class=row><a class=b href="https://github.com/rickyqh/blank/releases/latest/download/Blank-beta.zip" target=_blank rel=noopener>Download the beta</a><button class="b q" id=play>Watch the film</button><span class=fine>macOS 26 or later, Apple silicon, 3 MB</span></div></header>
 <section id=stage aria-label="How Blank works, as you scroll"><div id=pin><div id=s>
 <div id=bg class=a style="width:1920px;height:1080px"></div>
 <div id=W class=a>
@@ -81,11 +81,12 @@ dialog{border:0;padding:0;background:none;width:min(94vw,1400px,calc(90vh*16/9))
 <div><dt>One slim bar</dt><dd>Tabs, address and buttons share a single row. It can also hide until you need it.</dd></div>
 <div><dt>Profiles</dt><dd>Separate sign-ins, history, tabs, colours and passwords. A private profile keeps nothing.</dd></div>
 <div><dt>Passwords</dt><dd>Saved per profile, locked by the security chip in your Mac, opened with Touch ID.</dd></div>
+<div><dt>Passkeys</dt><dd>Blank keeps its own, in the same security chip. Ones your Mac already has open in Safari with one click.</dd></div>
 <div><dt>Load time you can see</dt><dd>The corner shows how long you waited for each page.</dd></div></dl></section>
-<section><h3>Install it</h3><ol><li>Download <a href="https://github.com/rickyqh/blank/releases/download/v3.0-beta.1/Blank-beta.zip" target=_blank rel=noopener>Blank-beta.zip</a> and open it.</li><li>Move Blank to your Applications folder and open it.</li><li>macOS stops it the first time, because the beta isn't registered with Apple yet. Open System Settings, then Privacy &amp; Security, scroll down and click Open Anyway.</li></ol>
+<section><h3>Install it</h3><ol><li>Download <a href="https://github.com/rickyqh/blank/releases/latest/download/Blank-beta.zip" target=_blank rel=noopener>Blank-beta.zip</a> and open it.</li><li>Move Blank to your Applications folder and open it.</li><li>macOS stops it the first time, because the beta isn't registered with Apple yet. Open System Settings, then Privacy &amp; Security, scroll down and click Open Anyway.</li></ol>
 <p class=note>Only do that for apps you trust. All of the code is on <a href="https://github.com/rickyqh/blank" target=_blank rel=noopener>GitHub</a>, so you can read it or build it yourself.</p>
-<h3 style="margin-top:7vh">Good to know</h3><dl><div><dt>It is a beta</dt><dd>Expect rough edges, and keep your usual browser around.</dd></div><div><dt>Google sign-in may not work</dt><dd>Google decides which browsers it lets in, and Blank doesn't pretend to be another one.</dd></div><div><dt>Passwords stay on this Mac</dt><dd>They can't be opened anywhere else, so export a copy of the important ones.</dd></div></dl></section></div></main>
-<footer><strong>Start with nothing.</strong><div class=row><a class=b href="https://github.com/rickyqh/blank/releases/download/v3.0-beta.1/Blank-beta.zip" target=_blank rel=noopener>Download the beta</a><a class="b q" href="https://github.com/rickyqh/blank" target=_blank rel=noopener>See it on GitHub</a></div></footer>
+<h3 style="margin-top:7vh">Good to know</h3><dl><div><dt>It is a beta</dt><dd>Expect rough edges, and keep your usual browser around.</dd></div><div><dt>Google sign-in may not work</dt><dd>Google decides which browsers it lets in, and Blank doesn't pretend to be another one.</dd></div><div><dt>Passwords and passkeys stay on this Mac</dt><dd>They can't be opened anywhere else, so export the important passwords and keep a second way to sign in.</dd></div></dl></section></div></main>
+<footer><strong>Start with nothing.</strong><div class=row><a class=b href="https://github.com/rickyqh/blank/releases/latest/download/Blank-beta.zip" target=_blank rel=noopener>Download the beta</a><a class="b q" href="https://github.com/rickyqh/blank" target=_blank rel=noopener>See it on GitHub</a></div></footer>
 <dialog id=d><video src="blank-beta.mp4" poster="poster.jpg" controls playsinline preload=none></video><button class="b q">Close</button></dialog>
 <script>
 const $=i=>document.getElementById(i),C=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),L=(a,b,p)=>a+(b-a)*p;
