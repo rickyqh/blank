@@ -4,7 +4,7 @@
 
 A free Mac browser that starts loading before you press Enter, keeps the ads out, and leaves the window to the page. Written in Swift, with SwiftUI and Liquid Glass around Apple's WebKit.
 
-**[Download the beta](https://github.com/rickyqh/blank/releases)** · [Website](https://rickyqh.github.io/blank/) · [Watch the film](https://rickyqh.github.io/blank/blank-beta.mp4)
+**[Download the beta](https://github.com/rickyqh/blank/releases/latest)** · [Website](https://rickyqh.github.io/blank/) · [Watch the film](https://rickyqh.github.io/blank/blank-beta.mp4)
 
 ![The features of Blank, one after another](docs/features.webp)
 
@@ -15,6 +15,7 @@ A free Mac browser that starts loading before you press Enter, keeps the ads out
 - **One slim bar.** Tabs, address and buttons share one row, which can also hide.
 - **Profiles.** Each has its own sign-ins, history, tabs, colour and passwords. The private one keeps nothing.
 - **Passwords.** Locked by the security chip in your Mac and opened with Touch ID or your Mac password.
+- **Passkeys.** Blank makes its own, one set per profile, in the same security chip.
 - **Shows the wait.** The corner tells you how long each page took to appear.
 
 ## Install
@@ -30,7 +31,8 @@ You need a Mac with Apple silicon and macOS 26 or later. So far it has only been
 - It's a beta, so keep your usual browser around.
 - Google sign-in may not work. Google decides which browsers it lets in, and Blank doesn't pretend to be another one.
 - Searches start while you type, so your search engine can receive unfinished ones. Settings has a switch for loading ahead.
-- Saved passwords only open on the Mac that saved them. Site names and user names in that file aren't locked.
+- Passkeys that macOS already keeps for you don't open in Blank, because Apple approves browsers for that one by one. Blank offers to open the page in Safari, or you can add a new passkey in Blank.
+- Saved passwords and passkeys only open on the Mac that saved them, so keep another way to sign in. Site names and user names in that file aren't locked.
 
 Something broken? [Open an issue](https://github.com/rickyqh/blank/issues).
 
@@ -50,6 +52,7 @@ It builds Blank, checks it, and puts it in the Applications folder of your home 
 | `Sources/Blank/Browser.swift` | Tabs, history, suggestions, loading ahead |
 | `Sources/Blank/Web.swift` | Web pages, popups, downloads |
 | `Sources/Blank/Vault.swift`, `Resources/login.js` | Passwords |
+| `Sources/Blank/Passkeys.swift`, `Resources/passkey.js` | Passkeys |
 | `Sources/Blank/Blocker.swift`, `Resources/rules.zip` | Ad blocking |
 | `Sources/Blank/Check.swift` | Tests that run after each build |
 

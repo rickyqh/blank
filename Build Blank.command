@@ -30,6 +30,9 @@ make_app() {
   mkdir -p "$HOME/Applications"
   rm -rf "$app"
   ditto build/Blank.app "$app"
+  # With two copies around, macOS may open links in the wrong one.
+  rm -rf build/Blank.app
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
   open --stdout "$PWD/build/app.txt" --stderr "$PWD/build/app.txt" "$app"
   echo done > build/status
   echo; echo "Blank is in your Applications folder and open now."
